@@ -145,6 +145,25 @@
   .auth-form input:focus { border-color:#93c5fd; }.auth-submit { margin-top:5px;padding:13px;border:0;border-radius:11px;background:#bfdbfe;color:#07111f;font:inherit;font-weight:750;cursor:pointer; }
   .auth-switch { margin-top:15px;padding:0;border:0;background:none;color:#bfdbfe;font:inherit;font-size:12px;cursor:pointer; }.auth-switch[hidden] { display:none; }
   .auth-status { min-height:18px;margin:13px 0 0;color:#86efac;font-size:12px;line-height:1.5; }.auth-status.error { color:#fca5a5; }
+  .auth-success { display:none;align-items:center;gap:13px;margin-top:18px;padding:14px;border:1px solid rgba(74,222,128,.25);border-radius:13px;background:rgba(34,197,94,.08);animation:success-pop .45s cubic-bezier(.2,.8,.2,1) both; }
+  .auth-success.show { display:flex; }
+  .success-icon { width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:50%;background:rgba(34,197,94,.16);color:#86efac; }
+  .success-icon svg { width:20px;height:20px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24;animation:draw-check .55s .15s ease forwards; }
+  .success-copy strong { display:block;color:#bbf7d0;font-size:12px; }.success-copy span { display:block;margin-top:4px;color:#a7b8ca;font-size:11px;line-height:1.45; }
+  .auth-card-exit { animation:card-exit .35s ease forwards; }
+  .auth-card-enter { animation:card-enter .5s cubic-bezier(.2,.8,.2,1) both; }
+  .auth-submit:disabled { opacity:.75;cursor:wait; }
+  .auth-spinner { display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(7,17,31,.25);border-top-color:#07111f;border-radius:50%;animation:auth-spin .7s linear infinite; }
+  .office-enter .navbar { animation:office-drop .55s cubic-bezier(.2,.8,.2,1) both; }
+  .office-enter .content { animation:office-rise .65s .08s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes success-pop { from { opacity:0;transform:translateY(9px) scale(.97); } to { opacity:1;transform:translateY(0) scale(1); } }
+  @keyframes draw-check { to { stroke-dashoffset:0; } }
+  @keyframes card-exit { to { opacity:0;transform:translateY(-7px) scale(.985); } }
+  @keyframes card-enter { from { opacity:0;transform:translateY(12px) scale(.985); } to { opacity:1;transform:translateY(0) scale(1); } }
+  @keyframes auth-spin { to { transform:rotate(360deg); } }
+  @keyframes office-drop { from { opacity:0;transform:translateY(-12px); } to { opacity:1;transform:translateY(0); } }
+  @keyframes office-rise { from { opacity:0;transform:translateY(14px); } to { opacity:1;transform:translateY(0); } }
+
   .test-scenarios { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:25px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1); }.test-scenarios span { grid-column:1/-1;color:#8293a9;font-size:9px;font-weight:700;letter-spacing:.13em; }
   .test-scenarios button { padding:10px 8px;border:1px solid rgba(147,197,253,.25);border-radius:9px;background:rgba(147,197,253,.07);color:#bfdbfe;font:inherit;font-size:11px;cursor:pointer; }
   .test-hint { color:#8293a9;font-size:10px;line-height:1.5;margin:12px 0 0; }
@@ -176,6 +195,10 @@
     </form>
     <button type="button" class="auth-switch" id="auth-switch" hidden>Belum punya akun? Buat akun Tamu</button>
     <p class="auth-status" id="auth-status" role="status"></p>
+    <div class="auth-success" id="auth-success" role="status" aria-live="polite">
+      <div class="success-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></div>
+      <div class="success-copy"><strong>Akun berhasil dibuat!</strong><span>Sebentar lagi kamu diarahkan ke halaman login.</span></div>
+    </div>
     <div class="test-scenarios">
       <span>MODE PENGUJIAN TES.HTML</span>
       <button type="button" id="test-empty">Tes DB kosong</button>
@@ -273,6 +296,9 @@
   }
   function enterOffice(user) {
     document.body.classList.add("authenticated");
+    document.body.classList.remove("office-enter");
+    void document.body.offsetWidth;
+    document.body.classList.add("office-enter");
     document.body.classList.toggle("guest-mode", user.role === "guest");
     document.getElementById("user-role").textContent = user.role === "admin" ? "ADMIN" : "TAMU";
     const avatar = document.querySelector(".avatar");
@@ -297,6 +323,7 @@
   });
   registerForm.addEventListener("submit", event => {
     event.preventDefault();
+    const submitButton = registerForm.querySelector(".auth-submit");
     const form = new FormData(registerForm);
     const username = String(form.get("username") || "").trim();
     const password = String(form.get("password") || "");
@@ -309,23 +336,46 @@
     try {
       saveUsers(users);
       registerForm.reset();
-      setAuthMode(true, false);
-      loginForm.elements.username.value = username;
-      showAuthMessage("Akun berhasil dibuat. Silakan login kembali.");
-      loginForm.elements.password.focus();
+      registerForm.classList.add("auth-card-exit");
+      submitButton.disabled = true;
+      window.setTimeout(() => {
+        setAuthMode(true, false);
+        loginForm.elements.username.value = username;
+        document.getElementById("auth-success").classList.add("show");
+        showAuthMessage("");
+        loginForm.classList.add("auth-card-enter");
+        window.setTimeout(() => {
+          document.getElementById("auth-success").classList.remove("show");
+          registerForm.classList.remove("auth-card-exit");
+          loginForm.classList.remove("auth-card-enter");
+          loginForm.elements.password.focus();
+          submitButton.disabled = false;
+        }, 1900);
+      }, 320);
     } catch {
+      submitButton.disabled = false;
+      registerForm.classList.remove("auth-card-exit");
       showAuthMessage("Tidak bisa menyimpan data di browser ini.", true);
     }
   });
   loginForm.addEventListener("submit", event => {
     event.preventDefault();
+    const submitButton = loginForm.querySelector(".auth-submit");
+    const originalText = submitButton.textContent;
     const form = new FormData(loginForm);
     const username = String(form.get("username") || "").trim();
     const password = String(form.get("password") || "");
     const user = readUsers().find(item => item.username.toLowerCase() === username.toLowerCase() && item.password === password);
     if (!user) { showAuthMessage("Username atau password salah.", true); return; }
-    loginForm.reset();
-    enterOffice(user);
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<span class="auth-spinner" aria-hidden="true"></span>Memeriksa akun...';
+    showAuthMessage("");
+    window.setTimeout(() => {
+      loginForm.reset();
+      enterOffice(user);
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }, 750);
   });
   document.getElementById("logout-button").addEventListener("click", () => {
     sessionStorage.removeItem("kotaKitaTestSession");
