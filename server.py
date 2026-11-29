@@ -1,9 +1,10 @@
 import os
 import sqlite3
+from contextlib import closing
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify, request, send_file, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -37,7 +38,7 @@ def current_user():
     user_id = session.get("user_id")
     if not user_id:
         return None
-    with connect_db() as db:
+    with closing(connect_db()) as db, db:
         row = db.execute("SELECT id, username, role FROM users WHERE id = ?", (user_id,)).fetchone()
     return dict(row) if row else None
 
@@ -68,9 +69,24 @@ def modular_home():
     return send_file(BASE_DIR / "index.html")
 
 
+@app.get("/css/<path:filename>")
+def css_files(filename):
+    return send_from_directory(BASE_DIR / "css", filename)
+
+
+@app.get("/js/<path:filename>")
+def js_files(filename):
+    return send_from_directory(BASE_DIR / "js", filename)
+
+
+@app.get("/assets/<path:filename>")
+def asset_files(filename):
+    return send_from_directory(BASE_DIR / "assets", filename)
+
+
 @app.get("/api/auth/status")
 def auth_status():
-    with connect_db() as db:
+    with closing(connect_db()) as db, db:
         count = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     return jsonify(authenticated=bool(current_user()), user=current_user(), user_count=count, dev_mode=local_dev_request())
 
@@ -86,7 +102,7 @@ def register():
         return jsonify(error="Password minimal 4 karakter."), 400
 
     try:
-        with connect_db() as db:
+        with closing(connect_db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             count = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             role = "admin" if count == 0 else "guest"
@@ -96,6 +112,7 @@ def register():
             )
     except sqlite3.IntegrityError:
         return jsonify(error="Username sudah digunakan."), 409
+    session.clear()
     return jsonify(success=True, role=role, message="Akun dibuat. Silakan login ulang."), 201
 
 
@@ -104,7 +121,7 @@ def login():
     data = request.get_json(silent=True) or {}
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
-    with connect_db() as db:
+    with closing(connect_db()) as db, db:
         user = db.execute("SELECT id, username, password_hash, role FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchone()
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify(error="Username atau password salah."), 401
@@ -123,7 +140,7 @@ def logout():
 def reset_empty():
     if not local_dev_request():
         return jsonify(error="Mode pengujian hanya tersedia di server lokal."), 403
-    with connect_db() as db:
+    with closing(connect_db()) as db, db:
         db.execute("DELETE FROM users")
         db.execute("DELETE FROM sqlite_sequence WHERE name = 'users'")
     session.clear()
@@ -134,7 +151,7 @@ def reset_empty():
 def seed_demo():
     if not local_dev_request():
         return jsonify(error="Mode pengujian hanya tersedia di server lokal."), 403
-    with connect_db() as db:
+    with closing(connect_db()) as db, db:
         db.execute("DELETE FROM users")
         db.execute("DELETE FROM sqlite_sequence WHERE name = 'users'")
         db.executemany(
@@ -149,6 +166,6 @@ def seed_demo():
 
 
 if __name__ == "__main__":
-    with connect_db():
+    with closing(connect_db()):
         pass
-    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=False)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=False)
