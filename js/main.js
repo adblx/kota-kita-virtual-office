@@ -45,7 +45,34 @@
       loginForm.hidden = true;
     }
   }
-  function enterOffice(user) {
+  function waitForPageReady() {
+    const pageReady = document.readyState === "complete"
+      ? Promise.resolve()
+      : new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
+    const fontsReady = document.fonts?.ready || Promise.resolve();
+    return Promise.all([pageReady, fontsReady]);
+  }
+  async function showOfficeLoading(message = "Menyiapkan Virtual Office...") {
+    const overlay = document.getElementById("office-loading");
+    overlay.querySelector(".office-loading-content span:last-child").textContent = message;
+    overlay.hidden = false;
+    overlay.classList.add("show");
+
+    const startedAt = performance.now();
+    await Promise.all([
+      waitForPageReady(),
+      new Promise(resolve => window.setTimeout(
+        resolve,
+        Math.max(0, 3000 - (performance.now() - startedAt))
+      ))
+    ]);
+  }
+  function hideOfficeLoading() {
+    const overlay = document.getElementById("office-loading");
+    overlay.classList.remove("show");
+    overlay.hidden = true;
+  }
+  async function enterOffice(user) {
     document.body.classList.add("authenticated");
     document.body.classList.toggle("guest-mode", user.role === "guest");
     const role = document.getElementById("user-role");
@@ -53,6 +80,9 @@
     role.textContent = user.role === "admin" ? "ADMIN" : "TAMU";
     avatar.textContent = user.username.slice(0, 1).toUpperCase();
     avatar.title = user.username;
+
+    await showOfficeLoading();
+    hideOfficeLoading();
   }
   document.getElementById("auth-switch").addEventListener("click", () => {
     setAuthMode(true, !loginForm.hidden);
@@ -79,9 +109,37 @@
       enterOffice(data.user);
     } catch (error) { showAuthMessage(error.message, true); }
   });
-  document.getElementById("logout-button").addEventListener("click", async () => {
-    try { await api("/api/auth/logout", {}); window.location.reload(); }
-    catch (error) { showAuthMessage(error.message, true); }
+  document.getElementById("logout-button").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+
+    const overlay = document.createElement("div");
+    overlay.className = "office-loading show";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "polite");
+    overlay.innerHTML = '<div class="office-loading-content"><span class="office-loading-spinner" aria-hidden="true"></span><span>Keluar dari Virtual Office...</span></div>';
+    document.body.append(overlay);
+
+    const loadingReady = (async () => {
+      const startedAt = performance.now();
+      await Promise.all([
+        waitForPageReady(),
+        new Promise(resolve => window.setTimeout(
+          resolve,
+          Math.max(0, 3000 - (performance.now() - startedAt))
+        ))
+      ]);
+    })();
+
+    try {
+      await Promise.all([api("/api/auth/logout", {}), loadingReady]);
+      window.location.reload();
+    } catch (error) {
+      await loadingReady;
+      overlay.remove();
+      button.disabled = false;
+      showAuthMessage(error.message, true);
+    }
   });
   async function runTestScenario(path) {
     if (!confirm("Mode pengujian akan menghapus seluruh akun di database lalu mengatur skenario yang dipilih. Lanjutkan?")) return;
