@@ -3,11 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KOTA KITA — Navbar Preview</title>
+<title>KOTA KITA — Virtual Office</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>
+
+<div class="login-screen" id="login-screen">
+  <section class="login-card">
+    <div class="login-brand">KOTA KITA <span>VIRTUAL HEADQUARTERS</span></div>
+    <p class="login-kicker">AKSES VIRTUAL OFFICE</p>
+    <h1 id="auth-title">Buat akun pertama</h1>
+    <p class="auth-description" id="auth-description">Database masih kosong. Buat akun pertama untuk menjadi Admin.</p>
+    <form id="register-form" class="auth-form">
+      <label>Username<input name="username" type="text" minlength="3" maxlength="32" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" minlength="4" autocomplete="new-password" required></label>
+      <button type="submit" class="auth-submit">Buat akun</button>
+    </form>
+    <form id="login-form" class="auth-form" hidden>
+      <label>Username<input name="username" type="text" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="auth-submit">Login</button>
+    </form>
+    <p class="auth-status" id="auth-status" role="status"></p>
+    <div class="test-scenarios">
+      <span>MODE PENGUJIAN TES.HTML</span>
+      <button type="button" id="test-empty">Tes DB kosong</button>
+      <button type="button" id="test-demo">Tes DB 2 akun</button>
+    </div>
+    <p class="test-hint">Akun demo: kikik / 1234 (Admin) · rizky / 1234 (Tamu)</p>
+  </section>
+</div>
+
 <div class="scene">
 <header class="navbar">
   <div class="brand" aria-label="KOTA KITA Virtual Headquarters">
@@ -37,7 +64,7 @@
     </button>
   <button class="nav-item" id="open-settings" type="button" aria-label="Pengaturan" title="Pengaturan"><i data-lucide="settings" aria-hidden="true"></i><span class="nav-label">Pengaturan</span></button>
   </nav>
-  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><div class="avatar" title="Owner">O</div></div>
+  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><span class="user-role" id="user-role"></span><div class="avatar" title="Pengguna"></div><button class="logout-button" id="logout-button" type="button">Keluar</button></div>
 
 </header>
 <div class="settings-backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
