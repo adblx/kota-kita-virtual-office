@@ -293,7 +293,7 @@
     avatar.title = user.username;
   }
   document.getElementById("auth-switch").addEventListener("click", () => {
-    setAuthMode(true, loginForm.hidden);
+    setAuthMode(true, !loginForm.hidden);
     showAuthMessage("");
   });
   registerForm.addEventListener("submit", async event => {
