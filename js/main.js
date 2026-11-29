@@ -1,3 +1,95 @@
+
+  const authStatus = document.getElementById("auth-status");
+  const registerForm = document.getElementById("register-form");
+  const loginForm = document.getElementById("login-form");
+  const authTitle = document.getElementById("auth-title");
+  const authDescription = document.getElementById("auth-description");
+
+  function showAuthMessage(message, isError = false) {
+    authStatus.textContent = message;
+    authStatus.classList.toggle("error", isError);
+  }
+  function setAuthMode(hasUsers) {
+    registerForm.hidden = hasUsers;
+    loginForm.hidden = !hasUsers;
+    authTitle.textContent = hasUsers ? "Login" : "Buat akun pertama";
+    authDescription.textContent = hasUsers
+      ? "Masuk menggunakan akun yang sudah terdaftar."
+      : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.";
+  }
+  async function api(path, payload) {
+    const response = await fetch(path, {
+      method: payload ? "POST" : "GET",
+      headers: payload ? { "Content-Type": "application/json" } : {},
+      body: payload ? JSON.stringify(payload) : undefined,
+      credentials: "same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Permintaan gagal.");
+    return data;
+  }
+  async function refreshAuth() {
+    try {
+      const data = await api("/api/auth/status");
+      document.querySelector(".test-scenarios")?.classList.toggle("hidden", !data.dev_mode);
+      document.querySelector(".test-hint")?.classList.toggle("hidden", !data.dev_mode);
+      if (data.authenticated) {
+        enterOffice(data.user);
+      } else {
+        setAuthMode(data.user_count > 0);
+      }
+    } catch (error) {
+      showAuthMessage("Tidak dapat terhubung ke server. Jalankan server.py lalu buka alamat localhost.", true);
+      registerForm.hidden = true;
+      loginForm.hidden = true;
+    }
+  }
+  function enterOffice(user) {
+    document.body.classList.add("authenticated");
+    document.body.classList.toggle("guest-mode", user.role === "guest");
+    const role = document.getElementById("user-role");
+    const avatar = document.querySelector(".avatar");
+    role.textContent = user.role === "admin" ? "ADMIN" : "TAMU";
+    avatar.textContent = user.username.slice(0, 1).toUpperCase();
+    avatar.title = user.username;
+  }
+  registerForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(registerForm);
+    try {
+      await api("/api/auth/register", { username: form.get("username"), password: form.get("password") });
+      registerForm.reset();
+      setAuthMode(true);
+      loginForm.elements.username.value = form.get("username");
+      showAuthMessage("Akun berhasil dibuat. Silakan login ulang untuk masuk.");
+      loginForm.elements.password.focus();
+    } catch (error) { showAuthMessage(error.message, true); }
+  });
+  loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(loginForm);
+    try {
+      const data = await api("/api/auth/login", { username: form.get("username"), password: form.get("password") });
+      loginForm.reset();
+      enterOffice(data.user);
+    } catch (error) { showAuthMessage(error.message, true); }
+  });
+  document.getElementById("logout-button").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", {}); window.location.reload(); }
+    catch (error) { showAuthMessage(error.message, true); }
+  });
+  async function runTestScenario(path) {
+    if (!confirm("Mode pengujian akan menghapus seluruh akun di database lalu mengatur skenario yang dipilih. Lanjutkan?")) return;
+    try {
+      await api(path, {});
+      await api("/api/auth/logout", {}).catch(() => {});
+      window.location.reload();
+    } catch (error) { showAuthMessage(error.message, true); }
+  }
+  document.getElementById("test-empty").addEventListener("click", () => runTestScenario("/api/dev/reset-empty"));
+  document.getElementById("test-demo").addEventListener("click", () => runTestScenario("/api/dev/seed-demo"));
+  refreshAuth();
+
 const descriptions = {
     "Dashboard":"Ringkasan informasi dan perkembangan perusahaan KOTA KITA.",
     "Departemen":"Struktur departemen, daftar worker, tanggung jawab, dan status operasional.",
