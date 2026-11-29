@@ -1,0 +1,116 @@
+const descriptions = {
+    "Dashboard":"Ringkasan informasi dan perkembangan perusahaan KOTA KITA.",
+    "Departemen":"Struktur departemen, daftar worker, tanggung jawab, dan status operasional.",
+    "To-Do List":"Antrean pekerjaan perusahaan yang disusun berdasarkan tingkat urgensi.",
+    "Tugas":"Pusat koordinasi, diskusi, dan pelaksanaan tugas lintas departemen.",
+    "Laporan":"Laporan aktivitas, kendala, tindak lanjut, dan hasil kerja setiap departemen.",
+    "Tambah Ruang":"Pengelolaan ruangan dan penempatan departemen di dalam kantor virtual."
+  };
+
+  const brandMark = document.querySelector(".brand-mark");
+  if (window.lucide) lucide.createIcons();
+  const brandName = document.querySelector(".brand-name");
+  const brandSub = document.querySelector(".brand-sub");
+  const settingsBackdrop = document.getElementById("settings-backdrop");
+  const nameInput = document.getElementById("company-name-input");
+  const subtitleInput = document.getElementById("company-subtitle-input");
+  const fileInput = document.getElementById("logo-file-input");
+  const logoPreview = document.getElementById("logo-preview");
+  const settingsStatus = document.getElementById("settings-status");
+  const defaultLogo = brandMark.innerHTML;
+  let selectedLogo = null;
+  let savedLogo = null;
+
+  function renderLogo(source, previewOnly = false) {
+    const target = previewOnly ? logoPreview : brandMark;
+    if (source) {
+      target.innerHTML = "";
+      const image = document.createElement("img");
+      image.src = source;
+      image.alt = "Logo perusahaan";
+      image.className = "brand-logo";
+      target.appendChild(image);
+    } else if (previewOnly) {
+      target.innerHTML = '<span style="font-size:10px;color:#94a3b8">Logo</span>';
+    } else {
+      target.innerHTML = defaultLogo;
+    }
+  }
+  function openSettings() {
+    nameInput.value = brandName.textContent;
+    subtitleInput.value = brandSub.textContent;
+    selectedLogo = savedLogo;
+    renderLogo(selectedLogo, true);
+    settingsStatus.textContent = "";
+    settingsBackdrop.classList.add("open");
+    nameInput.focus();
+  }
+  function closeSettings() { settingsBackdrop.classList.remove("open"); }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("kotaKitaNavbarSettings") || "null");
+    if (saved) {
+      if (typeof saved.name === "string" && saved.name) brandName.textContent = saved.name;
+      if (typeof saved.subtitle === "string") brandSub.textContent = saved.subtitle;
+      if (typeof saved.logo === "string" && saved.logo.startsWith("data:image/")) {
+        savedLogo = saved.logo;
+        renderLogo(savedLogo);
+      }
+    }
+  } catch (error) { console.warn("Pengaturan navbar tidak dapat dibaca:", error); }
+
+  document.getElementById("open-settings").addEventListener("click", openSettings);
+  document.getElementById("close-settings").addEventListener("click", closeSettings);
+  document.getElementById("cancel-settings").addEventListener("click", closeSettings);
+  settingsBackdrop.addEventListener("click", event => { if (event.target === settingsBackdrop) closeSettings(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && settingsBackdrop.classList.contains("open")) closeSettings(); });
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+      settingsStatus.textContent = "Format file harus PNG, JPG, atau JPEG.";
+      fileInput.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      settingsStatus.textContent = "Ukuran logo maksimal 2 MB.";
+      fileInput.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { selectedLogo = reader.result; renderLogo(selectedLogo, true); settingsStatus.textContent = "Logo siap digunakan. Tekan Simpan perubahan."; };
+    reader.onerror = () => { settingsStatus.textContent = "Gagal membaca file gambar."; };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("remove-logo").addEventListener("click", () => {
+    selectedLogo = null;
+    fileInput.value = "";
+    renderLogo(null, true);
+    settingsStatus.textContent = "Logo akan dikembalikan ke ikon bawaan setelah disimpan.";
+  });
+  document.getElementById("save-settings").addEventListener("click", () => {
+    const name = nameInput.value.trim();
+    const subtitle = subtitleInput.value.trim();
+    if (!name) { settingsStatus.textContent = "Nama perusahaan tidak boleh kosong."; nameInput.focus(); return; }
+    try {
+      localStorage.setItem("kotaKitaNavbarSettings", JSON.stringify({ name, subtitle, logo: selectedLogo }));
+      brandName.textContent = name;
+      brandSub.textContent = subtitle;
+      savedLogo = selectedLogo;
+      renderLogo(savedLogo);
+      settingsStatus.textContent = "Pengaturan berhasil disimpan.";
+      setTimeout(closeSettings, 550);
+    } catch (error) { settingsStatus.textContent = "Penyimpanan gagal. Coba gunakan gambar yang lebih kecil."; }
+  });
+
+  document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelector(".nav-item.active")?.classList.remove("active");
+      document.querySelector(".nav-item[aria-current='page']")?.removeAttribute("aria-current");
+      button.classList.add("active");
+      button.setAttribute("aria-current", "page");
+      const page = button.dataset.page;
+      document.getElementById("page-title").textContent = page;
+      document.getElementById("page-desc").textContent = descriptions[page];
+    });
+  });
