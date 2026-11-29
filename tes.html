@@ -409,13 +409,23 @@
     const loading = document.getElementById("office-loading");
     if (officeLoadingTimer) window.clearTimeout(officeLoadingTimer);
     button.disabled = true;
-    loading.querySelector(".office-loading-content span:last-child").textContent = "Keluar dari Virtual Office...";
-    loading.hidden = false;
+
+    const loadingText = loading.querySelector(".office-loading-content span:last-child");
+    loadingText.textContent = "Keluar dari Virtual Office...";
+    loading.removeAttribute("hidden");
     loading.classList.add("show");
-    officeLoadingTimer = window.setTimeout(() => {
-      sessionStorage.removeItem("kotaKitaTestSession");
-      window.location.reload();
-    }, 3000);
+    loading.style.setProperty("display", "grid", "important");
+    loading.querySelector(".office-loading-spinner").style.setProperty("animation-duration", "3s", "important");
+
+    // Mulai hitungan setelah spinner sempat dirender oleh browser.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        officeLoadingTimer = window.setTimeout(() => {
+          sessionStorage.removeItem("kotaKitaTestSession");
+          window.location.reload();
+        }, 3000);
+      });
+    });
   });
   function setTestScenario(scenario) {
     sessionStorage.removeItem("kotaKitaTestSession");
