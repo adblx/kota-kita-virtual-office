@@ -404,9 +404,18 @@
       submitButton.textContent = originalText;
     }, 1000);
   });
-  document.getElementById("logout-button").addEventListener("click", () => {
-    sessionStorage.removeItem("kotaKitaTestSession");
-    window.location.reload();
+  document.getElementById("logout-button").addEventListener("click", event => {
+    const button = event.currentTarget;
+    const loading = document.getElementById("office-loading");
+    if (officeLoadingTimer) window.clearTimeout(officeLoadingTimer);
+    button.disabled = true;
+    loading.querySelector(".office-loading-content span:last-child").textContent = "Keluar dari Virtual Office...";
+    loading.hidden = false;
+    loading.classList.add("show");
+    officeLoadingTimer = window.setTimeout(() => {
+      sessionStorage.removeItem("kotaKitaTestSession");
+      window.location.reload();
+    }, 3000);
   });
   function setTestScenario(scenario) {
     sessionStorage.removeItem("kotaKitaTestSession");
