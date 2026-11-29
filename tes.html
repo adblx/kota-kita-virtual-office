@@ -167,6 +167,11 @@
   .test-scenarios { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:25px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1); }.test-scenarios span { grid-column:1/-1;color:#8293a9;font-size:9px;font-weight:700;letter-spacing:.13em; }
   .test-scenarios button { padding:10px 8px;border:1px solid rgba(147,197,253,.25);border-radius:9px;background:rgba(147,197,253,.07);color:#bfdbfe;font:inherit;font-size:11px;cursor:pointer; }
   .test-hint { color:#8293a9;font-size:10px;line-height:1.5;margin:12px 0 0; }
+  .office-loading { position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(4,10,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px); }
+  .office-loading.show { display:grid; }
+  .office-loading-content { display:grid;justify-items:center;gap:16px;color:#e2e8f0;font-size:13px;letter-spacing:.04em; }
+  .office-loading-spinner { width:48px;height:48px;border:3px solid rgba(191,219,254,.18);border-top-color:#bfdbfe;border-right-color:#93c5fd;border-radius:50%;animation:auth-spin .8s linear infinite;box-shadow:0 0 26px rgba(147,197,253,.18); }
+  .office-loading[hidden] { display:none !important; }
   .scene { display:none; }.authenticated .login-screen { display:none; }.authenticated .scene { display:block; }
   .user-role { color:#bfdbfe;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase; }.logout-button { padding:8px 10px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:rgba(255,255,255,.06);color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer; }
   .guest-mode #open-settings { display:none; }.guest-mode .settings-backdrop { display:none !important; }
@@ -176,6 +181,10 @@
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>
+
+<div class="office-loading" id="office-loading" role="status" aria-live="polite" aria-label="Memuat Virtual Office" hidden>
+  <div class="office-loading-content"><span class="office-loading-spinner" aria-hidden="true"></span><span>Menyiapkan Virtual Office...</span></div>
+</div>
 
 <div class="login-screen" id="login-screen">
   <section class="login-card">
@@ -294,17 +303,35 @@
       : "Masuk menggunakan akun yang sudah terdaftar.";
     authSwitch.textContent = registering ? "Sudah punya akun? Login" : "Belum punya akun? Buat akun Tamu";
   }
+  let officeLoadingTimer = null;
   function enterOffice(user) {
+    const loading = document.getElementById("office-loading");
+    if (officeLoadingTimer) window.clearTimeout(officeLoadingTimer);
+    loading.hidden = false;
+    loading.classList.add("show");
     document.body.classList.add("authenticated");
     document.body.classList.remove("office-enter");
-    void document.body.offsetWidth;
-    document.body.classList.add("office-enter");
     document.body.classList.toggle("guest-mode", user.role === "guest");
     document.getElementById("user-role").textContent = user.role === "admin" ? "ADMIN" : "TAMU";
     const avatar = document.querySelector(".avatar");
     avatar.textContent = user.username.slice(0, 1).toUpperCase();
     avatar.title = user.username;
     sessionStorage.setItem("kotaKitaTestSession", JSON.stringify({ username:user.username, role:user.role }));
+
+    // tes.html memakai simulasi pemuatan tetap 1 detik.
+    // Tunggu frame halaman siap dirender sebelum membuka Virtual Office.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        officeLoadingTimer = window.setTimeout(() => {
+          loading.classList.remove("show");
+          loading.hidden = true;
+          document.body.classList.remove("office-enter");
+          void document.body.offsetWidth;
+          document.body.classList.add("office-enter");
+          officeLoadingTimer = null;
+        }, 1000);
+      });
+    });
   }
   function refreshAuth() {
     const users = readUsers();
