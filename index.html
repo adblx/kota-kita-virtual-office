@@ -41,6 +41,33 @@
   .brand-mark svg { width:22px; height:22px; }
   .brand-name { font-size: 16px; font-weight: 760; letter-spacing: .13em; line-height:1.1; }
   .brand-sub { color:rgba(226,232,240,.62); font-size:9px; letter-spacing:.19em; margin-top:5px; }
+  .brand-logo { width:100%; height:100%; object-fit:contain; display:block; }
+  .brand-mark:has(.brand-logo) { border:0; background:transparent; box-shadow:none; overflow:visible; }
+  .settings-button { width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:rgba(248,250,252,.9);background:transparent;border:1px solid transparent;cursor:pointer;transition:background .22s,border-color .22s,transform .22s; }
+  .settings-button:hover,.settings-button:focus-visible { background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);transform:rotate(18deg); }
+  .settings-button svg { width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7; }
+  .settings-backdrop { position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;background:rgba(2,6,15,.68);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px); }
+  .settings-backdrop.open { display:grid; }
+  .settings-panel { width:min(100%,460px);padding:24px;border:1px solid rgba(255,255,255,.17);border-radius:22px;background:linear-gradient(145deg,rgba(24,35,55,.97),rgba(9,16,29,.97));box-shadow:0 24px 80px rgba(0,0,0,.48); }
+  .settings-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px; }
+  .settings-heading h2 { margin:0;font-size:19px;letter-spacing:-.02em; }
+  .settings-close { border:0;background:transparent;color:#cbd5e1;font-size:24px;cursor:pointer; }
+  .field { display:grid;gap:8px;margin:15px 0; }
+  .field label { color:#cbd5e1;font-size:12px;font-weight:650; }
+  .field input[type="text"] { width:100%;border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:12px 13px;color:#f8fafc;background:rgba(255,255,255,.06);font:inherit;outline:none; }
+  .field input[type="text"]:focus { border-color:rgba(147,197,253,.8); }
+  .logo-upload-row { display:flex;align-items:center;gap:14px; }
+  .logo-preview { width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.25);border-radius:14px;overflow:hidden;background:repeating-conic-gradient(rgba(255,255,255,.08) 0% 25%,transparent 0% 50%) 50%/12px 12px; }
+  .logo-preview img { width:100%;height:100%;object-fit:contain; }
+  .upload-actions { display:grid;gap:7px; }
+  .upload-label { color:#bfdbfe;font-size:12px;cursor:pointer;font-weight:650; }
+  .upload-hint,.settings-note { color:#94a3b8;font-size:11px;line-height:1.5; }
+  .settings-actions { display:flex;justify-content:flex-end;gap:9px;margin-top:22px; }
+  .settings-actions button { border-radius:10px;padding:10px 15px;font:inherit;font-size:12px;font-weight:650;cursor:pointer; }
+  .cancel-button { color:#cbd5e1;border:1px solid rgba(255,255,255,.16);background:transparent; }
+  .save-button { color:#07111f;border:1px solid #bfdbfe;background:#bfdbfe; }
+  .settings-status { min-height:16px;margin-top:10px;color:#86efac;font-size:11px; }
+
   nav { display:flex; align-items:center; justify-content:center; gap:5px; flex:1; }
   .nav-item {
     position:relative; isolation:isolate; appearance:none; border:1px solid transparent;
@@ -140,8 +167,20 @@
       <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V4h14v17M9 8h2M14 8h2M9 12h2M14 12h2M10 21v-5h4v5"/></svg><span class="nav-label">Tambah Ruang</span>
     </button>
   </nav>
-  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><div class="avatar" title="Owner">O</div></div>
+  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><button class="settings-button" id="open-settings" type="button" aria-label="Pengaturan navbar" title="Pengaturan navbar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.55l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.54-1.02 1.7 1.7 0 0 0-.8.2l-.08.04-2.94-1.7.02-.08a1.7 1.7 0 0 0-.55-1.78l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 .82-1.45 1.7 1.7 0 0 0-.2-.8l-.04-.08 1.7-2.94.08.02a1.7 1.7 0 0 0 1.78-.55l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.45.82 1.7 1.7 0 0 0 .8-.2l.08-.04 2.94 1.7-.02.08a1.7 1.7 0 0 0 .55 1.78l.07.05v3.4z"/></svg></button><div class="avatar" title="Owner">O</div></div>
+
 </header>
+<div class="settings-backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <section class="settings-panel">
+    <div class="settings-heading"><h2 id="settings-title">Pengaturan Navbar</h2><button class="settings-close" id="close-settings" type="button" aria-label="Tutup">&times;</button></div>
+    <div class="field"><label for="company-name-input">Nama perusahaan</label><input id="company-name-input" type="text" maxlength="40" placeholder="Nama perusahaan"></div>
+    <div class="field"><label for="company-subtitle-input">Keterangan di bawah nama</label><input id="company-subtitle-input" type="text" maxlength="60" placeholder="Contoh: VIRTUAL HEADQUARTERS"></div>
+    <div class="field"><label>Logo perusahaan</label><div class="logo-upload-row"><div class="logo-preview" id="logo-preview"><span style="font-size:10px;color:#94a3b8">Logo</span></div><div class="upload-actions"><label class="upload-label" for="logo-file-input">Pilih gambar (PNG, JPG, JPEG)</label><input id="logo-file-input" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden><span class="upload-hint">PNG transparan akan tetap tampil tanpa background.</span><button class="upload-label" id="remove-logo" type="button" style="border:0;background:none;text-align:left;padding:0">Hapus logo</button></div></div></div>
+    <p class="settings-note">Perubahan disimpan di browser/perangkat ini dan tetap ada saat halaman dibuka kembali di perangkat yang sama.</p>
+    <div class="settings-actions"><button class="cancel-button" id="cancel-settings" type="button">Batal</button><button class="save-button" id="save-settings" type="button">Simpan perubahan</button></div>
+    <div class="settings-status" id="settings-status" role="status"></div>
+  </section>
+</div>
 <main class="content">
   <div class="eyebrow">VIRTUAL HEADQUARTERS</div>
   <h1 id="page-title">Dashboard</h1>
@@ -158,6 +197,102 @@
     "Laporan":"Laporan aktivitas, kendala, tindak lanjut, dan hasil kerja setiap departemen.",
     "Tambah Ruang":"Pengelolaan ruangan dan penempatan departemen di dalam kantor virtual."
   };
+
+  const brandMark = document.querySelector(".brand-mark");
+  const brandName = document.querySelector(".brand-name");
+  const brandSub = document.querySelector(".brand-sub");
+  const settingsBackdrop = document.getElementById("settings-backdrop");
+  const nameInput = document.getElementById("company-name-input");
+  const subtitleInput = document.getElementById("company-subtitle-input");
+  const fileInput = document.getElementById("logo-file-input");
+  const logoPreview = document.getElementById("logo-preview");
+  const settingsStatus = document.getElementById("settings-status");
+  const defaultLogo = brandMark.innerHTML;
+  let selectedLogo = null;
+  let savedLogo = null;
+
+  function renderLogo(source, previewOnly = false) {
+    const target = previewOnly ? logoPreview : brandMark;
+    if (source) {
+      target.innerHTML = "";
+      const image = document.createElement("img");
+      image.src = source;
+      image.alt = "Logo perusahaan";
+      image.className = "brand-logo";
+      target.appendChild(image);
+    } else if (previewOnly) {
+      target.innerHTML = '<span style="font-size:10px;color:#94a3b8">Logo</span>';
+    } else {
+      target.innerHTML = defaultLogo;
+    }
+  }
+  function openSettings() {
+    nameInput.value = brandName.textContent;
+    subtitleInput.value = brandSub.textContent;
+    selectedLogo = savedLogo;
+    renderLogo(selectedLogo, true);
+    settingsStatus.textContent = "";
+    settingsBackdrop.classList.add("open");
+    nameInput.focus();
+  }
+  function closeSettings() { settingsBackdrop.classList.remove("open"); }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("kotaKitaNavbarSettings") || "null");
+    if (saved) {
+      if (typeof saved.name === "string" && saved.name) brandName.textContent = saved.name;
+      if (typeof saved.subtitle === "string") brandSub.textContent = saved.subtitle;
+      if (typeof saved.logo === "string" && saved.logo.startsWith("data:image/")) {
+        savedLogo = saved.logo;
+        renderLogo(savedLogo);
+      }
+    }
+  } catch (error) { console.warn("Pengaturan navbar tidak dapat dibaca:", error); }
+
+  document.getElementById("open-settings").addEventListener("click", openSettings);
+  document.getElementById("close-settings").addEventListener("click", closeSettings);
+  document.getElementById("cancel-settings").addEventListener("click", closeSettings);
+  settingsBackdrop.addEventListener("click", event => { if (event.target === settingsBackdrop) closeSettings(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && settingsBackdrop.classList.contains("open")) closeSettings(); });
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+      settingsStatus.textContent = "Format file harus PNG, JPG, atau JPEG.";
+      fileInput.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      settingsStatus.textContent = "Ukuran logo maksimal 2 MB.";
+      fileInput.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { selectedLogo = reader.result; renderLogo(selectedLogo, true); settingsStatus.textContent = "Logo siap digunakan. Tekan Simpan perubahan."; };
+    reader.onerror = () => { settingsStatus.textContent = "Gagal membaca file gambar."; };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("remove-logo").addEventListener("click", () => {
+    selectedLogo = null;
+    fileInput.value = "";
+    renderLogo(null, true);
+    settingsStatus.textContent = "Logo akan dikembalikan ke ikon bawaan setelah disimpan.";
+  });
+  document.getElementById("save-settings").addEventListener("click", () => {
+    const name = nameInput.value.trim();
+    const subtitle = subtitleInput.value.trim();
+    if (!name) { settingsStatus.textContent = "Nama perusahaan tidak boleh kosong."; nameInput.focus(); return; }
+    try {
+      localStorage.setItem("kotaKitaNavbarSettings", JSON.stringify({ name, subtitle, logo: selectedLogo }));
+      brandName.textContent = name;
+      brandSub.textContent = subtitle;
+      savedLogo = selectedLogo;
+      renderLogo(savedLogo);
+      settingsStatus.textContent = "Pengaturan berhasil disimpan.";
+      setTimeout(closeSettings, 550);
+    } catch (error) { settingsStatus.textContent = "Penyimpanan gagal. Coba gunakan gambar yang lebih kecil."; }
+  });
+
   document.querySelectorAll(".nav-item").forEach(button => {
     button.addEventListener("click", () => {
       document.querySelector(".nav-item.active")?.classList.remove("active");
