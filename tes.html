@@ -143,6 +143,7 @@
   .auth-form { display:grid;gap:15px; }.auth-form[hidden] { display:none; }.auth-form label { display:grid;gap:7px;color:#cbd5e1;font-size:12px;font-weight:650; }
   .auth-form input { width:100%;padding:13px 14px;border:1px solid rgba(255,255,255,.15);border-radius:11px;background:rgba(255,255,255,.055);color:#fff;font:inherit;outline:none; }
   .auth-form input:focus { border-color:#93c5fd; }.auth-submit { margin-top:5px;padding:13px;border:0;border-radius:11px;background:#bfdbfe;color:#07111f;font:inherit;font-weight:750;cursor:pointer; }
+  .auth-switch { margin-top:15px;padding:0;border:0;background:none;color:#bfdbfe;font:inherit;font-size:12px;cursor:pointer; }.auth-switch[hidden] { display:none; }
   .auth-status { min-height:18px;margin:13px 0 0;color:#86efac;font-size:12px;line-height:1.5; }.auth-status.error { color:#fca5a5; }
   .test-scenarios { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:25px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1); }.test-scenarios span { grid-column:1/-1;color:#8293a9;font-size:9px;font-weight:700;letter-spacing:.13em; }
   .test-scenarios button { padding:10px 8px;border:1px solid rgba(147,197,253,.25);border-radius:9px;background:rgba(147,197,253,.07);color:#bfdbfe;font:inherit;font-size:11px;cursor:pointer; }
@@ -173,6 +174,7 @@
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="auth-submit">Login</button>
     </form>
+    <button type="button" class="auth-switch" id="auth-switch" hidden>Belum punya akun? Buat akun Tamu</button>
     <p class="auth-status" id="auth-status" role="status"></p>
     <div class="test-scenarios">
       <span>MODE PENGUJIAN TES.HTML</span>
@@ -245,13 +247,16 @@
     authStatus.textContent = message;
     authStatus.classList.toggle("error", isError);
   }
-  function setAuthMode(hasUsers) {
-    registerForm.hidden = hasUsers;
-    loginForm.hidden = !hasUsers;
-    authTitle.textContent = hasUsers ? "Login" : "Buat akun pertama";
-    authDescription.textContent = hasUsers
-      ? "Masuk menggunakan akun yang sudah terdaftar."
-      : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.";
+  function setAuthMode(hasUsers, showRegister = !hasUsers) {
+    const registering = !hasUsers || showRegister;
+    registerForm.hidden = !registering;
+    loginForm.hidden = registering;
+    document.getElementById("auth-switch").hidden = !hasUsers;
+    authTitle.textContent = registering ? (hasUsers ? "Buat akun Tamu" : "Buat akun pertama") : "Login";
+    authDescription.textContent = registering
+      ? (hasUsers ? "Akun baru otomatis mendapat akses Tamu." : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.")
+      : "Masuk menggunakan akun yang sudah terdaftar.";
+    document.getElementById("auth-switch").textContent = registering ? "Sudah punya akun? Login" : "Belum punya akun? Buat akun Tamu";
   }
   async function api(path, payload) {
     const response = await fetch(path, {
@@ -287,6 +292,10 @@
     avatar.textContent = user.username.slice(0, 1).toUpperCase();
     avatar.title = user.username;
   }
+  document.getElementById("auth-switch").addEventListener("click", () => {
+    setAuthMode(true, loginForm.hidden);
+    showAuthMessage("");
+  });
   registerForm.addEventListener("submit", async event => {
     event.preventDefault();
     const form = new FormData(registerForm);
