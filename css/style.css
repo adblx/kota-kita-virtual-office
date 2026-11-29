@@ -145,3 +145,11 @@
   .user-role { color:#bfdbfe;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase; }.logout-button { padding:8px 10px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:rgba(255,255,255,.06);color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer; }
   .guest-mode #open-settings { display:none; }.guest-mode .settings-backdrop { display:none !important; }
   @media(max-width:520px) { .login-card h1 { font-size:26px; }.test-scenarios button { font-size:10px; } }
+
+
+  .office-loading { position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(4,10,20,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px); }
+  .office-loading.show { display:grid; }
+  .office-loading[hidden] { display:none !important; }
+  .office-loading-content { display:grid;justify-items:center;gap:16px;color:#e2e8f0;font-size:13px;letter-spacing:.04em; }
+  .office-loading-spinner { width:48px;height:48px;border:3px solid rgba(191,219,254,.18);border-top-color:#bfdbfe;border-right-color:#93c5fd;border-radius:50%;animation:auth-spin 1s linear infinite !important;box-shadow:0 0 26px rgba(147,197,253,.18); }
+  @keyframes auth-spin { to { transform:rotate(360deg); } }
