@@ -9,13 +9,16 @@
     authStatus.textContent = message;
     authStatus.classList.toggle("error", isError);
   }
-  function setAuthMode(hasUsers) {
-    registerForm.hidden = hasUsers;
-    loginForm.hidden = !hasUsers;
-    authTitle.textContent = hasUsers ? "Login" : "Buat akun pertama";
-    authDescription.textContent = hasUsers
-      ? "Masuk menggunakan akun yang sudah terdaftar."
-      : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.";
+  function setAuthMode(hasUsers, showRegister = !hasUsers) {
+    const registering = !hasUsers || showRegister;
+    registerForm.hidden = !registering;
+    loginForm.hidden = registering;
+    document.getElementById("auth-switch").hidden = !hasUsers;
+    authTitle.textContent = registering ? (hasUsers ? "Buat akun Tamu" : "Buat akun pertama") : "Login";
+    authDescription.textContent = registering
+      ? (hasUsers ? "Akun baru otomatis mendapat akses Tamu." : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.")
+      : "Masuk menggunakan akun yang sudah terdaftar.";
+    document.getElementById("auth-switch").textContent = registering ? "Sudah punya akun? Login" : "Belum punya akun? Buat akun Tamu";
   }
   async function api(path, payload) {
     const response = await fetch(path, {
@@ -31,8 +34,6 @@
   async function refreshAuth() {
     try {
       const data = await api("/api/auth/status");
-      document.querySelector(".test-scenarios")?.classList.toggle("hidden", !data.dev_mode);
-      document.querySelector(".test-hint")?.classList.toggle("hidden", !data.dev_mode);
       if (data.authenticated) {
         enterOffice(data.user);
       } else {
@@ -53,6 +54,10 @@
     avatar.textContent = user.username.slice(0, 1).toUpperCase();
     avatar.title = user.username;
   }
+  document.getElementById("auth-switch").addEventListener("click", () => {
+    setAuthMode(true, !loginForm.hidden);
+    showAuthMessage("");
+  });
   registerForm.addEventListener("submit", async event => {
     event.preventDefault();
     const form = new FormData(registerForm);
