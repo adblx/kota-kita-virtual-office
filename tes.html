@@ -237,12 +237,25 @@
 </div>
 <script>
 
+  // Simulasi autentikasi lokal khusus tes.html. Tidak memakai server/API.
+  const AUTH_DB_KEY = "kotaKitaTestUsers";
+  const AUTH_SCENARIO_KEY = "kotaKitaTestScenario";
   const authStatus = document.getElementById("auth-status");
   const registerForm = document.getElementById("register-form");
   const loginForm = document.getElementById("login-form");
   const authTitle = document.getElementById("auth-title");
   const authDescription = document.getElementById("auth-description");
+  const authSwitch = document.getElementById("auth-switch");
 
+  function readUsers() {
+    try {
+      const users = JSON.parse(localStorage.getItem(AUTH_DB_KEY) || "[]");
+      return Array.isArray(users) ? users : [];
+    } catch { return []; }
+  }
+  function saveUsers(users) {
+    localStorage.setItem(AUTH_DB_KEY, JSON.stringify(users));
+  }
   function showAuthMessage(message, isError = false) {
     authStatus.textContent = message;
     authStatus.classList.toggle("error", isError);
@@ -251,89 +264,91 @@
     const registering = !hasUsers || showRegister;
     registerForm.hidden = !registering;
     loginForm.hidden = registering;
-    document.getElementById("auth-switch").hidden = !hasUsers;
+    authSwitch.hidden = !hasUsers;
     authTitle.textContent = registering ? (hasUsers ? "Buat akun Tamu" : "Buat akun pertama") : "Login";
     authDescription.textContent = registering
-      ? (hasUsers ? "Akun baru otomatis mendapat akses Tamu." : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.")
+      ? (hasUsers ? "Akun baru otomatis mendapat akses Tamu." : "Belum ada akun. Buat akun pertama untuk menjadi Admin.")
       : "Masuk menggunakan akun yang sudah terdaftar.";
-    document.getElementById("auth-switch").textContent = registering ? "Sudah punya akun? Login" : "Belum punya akun? Buat akun Tamu";
-  }
-  async function api(path, payload) {
-    const response = await fetch(path, {
-      method: payload ? "POST" : "GET",
-      headers: payload ? { "Content-Type": "application/json" } : {},
-      body: payload ? JSON.stringify(payload) : undefined,
-      credentials: "same-origin"
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Permintaan gagal.");
-    return data;
-  }
-  async function refreshAuth() {
-    try {
-      const data = await api("/api/auth/status");
-      if (data.authenticated) {
-        enterOffice(data.user);
-      } else {
-        setAuthMode(data.user_count > 0);
-      }
-    } catch (error) {
-      showAuthMessage("Tidak dapat terhubung ke server. Jalankan server.py lalu buka alamat localhost.", true);
-      registerForm.hidden = true;
-      loginForm.hidden = true;
-    }
+    authSwitch.textContent = registering ? "Sudah punya akun? Login" : "Belum punya akun? Buat akun Tamu";
   }
   function enterOffice(user) {
     document.body.classList.add("authenticated");
     document.body.classList.toggle("guest-mode", user.role === "guest");
-    const role = document.getElementById("user-role");
+    document.getElementById("user-role").textContent = user.role === "admin" ? "ADMIN" : "TAMU";
     const avatar = document.querySelector(".avatar");
-    role.textContent = user.role === "admin" ? "ADMIN" : "TAMU";
     avatar.textContent = user.username.slice(0, 1).toUpperCase();
     avatar.title = user.username;
+    sessionStorage.setItem("kotaKitaTestSession", JSON.stringify({ username:user.username, role:user.role }));
   }
-  document.getElementById("auth-switch").addEventListener("click", () => {
+  function refreshAuth() {
+    const users = readUsers();
+    const session = JSON.parse(sessionStorage.getItem("kotaKitaTestSession") || "null");
+    const current = session && users.find(user => user.username.toLowerCase() === session.username.toLowerCase() && user.role === session.role);
+    if (current) enterOffice(current);
+    else {
+      sessionStorage.removeItem("kotaKitaTestSession");
+      setAuthMode(users.length > 0);
+    }
+  }
+
+  authSwitch.addEventListener("click", () => {
     setAuthMode(true, !loginForm.hidden);
     showAuthMessage("");
   });
-  registerForm.addEventListener("submit", async event => {
+  registerForm.addEventListener("submit", event => {
     event.preventDefault();
     const form = new FormData(registerForm);
+    const username = String(form.get("username") || "").trim();
+    const password = String(form.get("password") || "");
+    const users = readUsers();
+    if (users.some(user => user.username.toLowerCase() === username.toLowerCase())) {
+      showAuthMessage("Username sudah digunakan.", true); return;
+    }
+    const role = users.length === 0 ? "admin" : "guest";
+    users.push({ username, password, role });
     try {
-      await api("/api/auth/register", { username: form.get("username"), password: form.get("password") });
+      saveUsers(users);
       registerForm.reset();
-      setAuthMode(true);
-      loginForm.elements.username.value = form.get("username");
-      showAuthMessage("Akun berhasil dibuat. Silakan login ulang untuk masuk.");
+      setAuthMode(true, false);
+      loginForm.elements.username.value = username;
+      showAuthMessage("Akun berhasil dibuat. Silakan login kembali.");
       loginForm.elements.password.focus();
-    } catch (error) { showAuthMessage(error.message, true); }
+    } catch {
+      showAuthMessage("Tidak bisa menyimpan data di browser ini.", true);
+    }
   });
-  loginForm.addEventListener("submit", async event => {
+  loginForm.addEventListener("submit", event => {
     event.preventDefault();
     const form = new FormData(loginForm);
-    try {
-      const data = await api("/api/auth/login", { username: form.get("username"), password: form.get("password") });
-      loginForm.reset();
-      enterOffice(data.user);
-    } catch (error) { showAuthMessage(error.message, true); }
+    const username = String(form.get("username") || "").trim();
+    const password = String(form.get("password") || "");
+    const user = readUsers().find(item => item.username.toLowerCase() === username.toLowerCase() && item.password === password);
+    if (!user) { showAuthMessage("Username atau password salah.", true); return; }
+    loginForm.reset();
+    enterOffice(user);
   });
-  document.getElementById("logout-button").addEventListener("click", async () => {
-    try { await api("/api/auth/logout", {}); window.location.reload(); }
-    catch (error) { showAuthMessage(error.message, true); }
+  document.getElementById("logout-button").addEventListener("click", () => {
+    sessionStorage.removeItem("kotaKitaTestSession");
+    window.location.reload();
   });
-  async function runTestScenario(path) {
-    if (!confirm("Mode pengujian akan menghapus seluruh akun di database lalu mengatur skenario yang dipilih. Lanjutkan?")) return;
-    try {
-      await api(path, {});
-      await api("/api/auth/logout", {}).catch(() => {});
-      window.location.reload();
-    } catch (error) { showAuthMessage(error.message, true); }
+  function setTestScenario(scenario) {
+    sessionStorage.removeItem("kotaKitaTestSession");
+    localStorage.setItem(AUTH_SCENARIO_KEY, scenario);
+    if (scenario === "empty") {
+      saveUsers([]);
+    } else {
+      saveUsers([
+        { username:"kikik", password:"1234", role:"admin" },
+        { username:"rizky", password:"1234", role:"guest" }
+      ]);
+    }
+    window.location.reload();
   }
-  document.getElementById("test-empty").addEventListener("click", () => runTestScenario("/api/dev/reset-empty"));
-  document.getElementById("test-demo").addEventListener("click", () => runTestScenario("/api/dev/seed-demo"));
+  document.getElementById("test-empty").addEventListener("click", () => setTestScenario("empty"));
+  document.getElementById("test-demo").addEventListener("click", () => setTestScenario("demo"));
   refreshAuth();
 
-const descriptions = {
+  const descriptions = {
     "Dashboard":"Ringkasan informasi dan perkembangan perusahaan KOTA KITA.",
     "Departemen":"Struktur departemen, daftar worker, tanggung jawab, dan status operasional.",
     "To-Do List":"Antrean pekerjaan perusahaan yang disusun berdasarkan tingkat urgensi.",
