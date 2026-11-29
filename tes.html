@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KOTA KITA — Navbar Preview</title>
+<title>KOTA KITA — Virtual Office</title>
 <style>
 :root { color-scheme: dark; --white: #f8fafc; --muted: #cbd5e1; }
   * { box-sizing: border-box; }
@@ -134,10 +134,55 @@
     *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
   }
 
+
+  .login-screen { min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 20% 15%,rgba(37,99,235,.28),transparent 42%),linear-gradient(135deg,#07111f,#101827 55%,#090f1a); }
+  .login-card { width:min(100%,420px);padding:clamp(24px,5vw,38px);border:1px solid rgba(255,255,255,.15);border-radius:24px;background:rgba(10,18,32,.82);box-shadow:0 28px 90px rgba(0,0,0,.4);backdrop-filter:blur(20px); }
+  .login-brand { font-weight:800;letter-spacing:.16em;font-size:17px; }.login-brand span { display:block;margin-top:5px;color:#94a3b8;font-size:9px;font-weight:500;letter-spacing:.2em; }
+  .login-kicker { margin:32px 0 8px;color:#93c5fd;font-size:10px;font-weight:750;letter-spacing:.2em; }
+  .login-card h1 { margin:0;font-size:30px;letter-spacing:-.04em; }.auth-description { color:#aebdd0;font-size:13px;line-height:1.6;margin:10px 0 24px; }
+  .auth-form { display:grid;gap:15px; }.auth-form[hidden] { display:none; }.auth-form label { display:grid;gap:7px;color:#cbd5e1;font-size:12px;font-weight:650; }
+  .auth-form input { width:100%;padding:13px 14px;border:1px solid rgba(255,255,255,.15);border-radius:11px;background:rgba(255,255,255,.055);color:#fff;font:inherit;outline:none; }
+  .auth-form input:focus { border-color:#93c5fd; }.auth-submit { margin-top:5px;padding:13px;border:0;border-radius:11px;background:#bfdbfe;color:#07111f;font:inherit;font-weight:750;cursor:pointer; }
+  .auth-status { min-height:18px;margin:13px 0 0;color:#86efac;font-size:12px;line-height:1.5; }.auth-status.error { color:#fca5a5; }
+  .test-scenarios { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:25px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1); }.test-scenarios span { grid-column:1/-1;color:#8293a9;font-size:9px;font-weight:700;letter-spacing:.13em; }
+  .test-scenarios button { padding:10px 8px;border:1px solid rgba(147,197,253,.25);border-radius:9px;background:rgba(147,197,253,.07);color:#bfdbfe;font:inherit;font-size:11px;cursor:pointer; }
+  .test-hint { color:#8293a9;font-size:10px;line-height:1.5;margin:12px 0 0; }
+  .scene { display:none; }.authenticated .login-screen { display:none; }.authenticated .scene { display:block; }
+  .user-role { color:#bfdbfe;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase; }.logout-button { padding:8px 10px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:rgba(255,255,255,.06);color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer; }
+  .guest-mode #open-settings { display:none; }.guest-mode .settings-backdrop { display:none !important; }
+  @media(max-width:520px) { .login-card h1 { font-size:26px; }.test-scenarios button { font-size:10px; } }
+
 </style>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>
+
+<div class="login-screen" id="login-screen">
+  <section class="login-card">
+    <div class="login-brand">KOTA KITA <span>VIRTUAL HEADQUARTERS</span></div>
+    <p class="login-kicker">AKSES VIRTUAL OFFICE</p>
+    <h1 id="auth-title">Buat akun pertama</h1>
+    <p class="auth-description" id="auth-description">Database masih kosong. Buat akun pertama untuk menjadi Admin.</p>
+    <form id="register-form" class="auth-form">
+      <label>Username<input name="username" type="text" minlength="3" maxlength="32" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" minlength="4" autocomplete="new-password" required></label>
+      <button type="submit" class="auth-submit">Buat akun</button>
+    </form>
+    <form id="login-form" class="auth-form" hidden>
+      <label>Username<input name="username" type="text" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="auth-submit">Login</button>
+    </form>
+    <p class="auth-status" id="auth-status" role="status"></p>
+    <div class="test-scenarios">
+      <span>MODE PENGUJIAN TES.HTML</span>
+      <button type="button" id="test-empty">Tes DB kosong</button>
+      <button type="button" id="test-demo">Tes DB 2 akun</button>
+    </div>
+    <p class="test-hint">Akun demo: kikik / 1234 (Admin) · rizky / 1234 (Tamu)</p>
+  </section>
+</div>
+
 <div class="scene">
 <header class="navbar">
   <div class="brand" aria-label="KOTA KITA Virtual Headquarters">
@@ -167,7 +212,7 @@
     </button>
   <button class="nav-item" id="open-settings" type="button" aria-label="Pengaturan" title="Pengaturan"><i data-lucide="settings" aria-hidden="true"></i><span class="nav-label">Pengaturan</span></button>
   </nav>
-  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><div class="avatar" title="Owner">O</div></div>
+  <div class="right"><div class="live"><span class="dot"></span> Sistem aktif</div><span class="user-role" id="user-role"></span><div class="avatar" title="Pengguna"></div><button class="logout-button" id="logout-button" type="button">Keluar</button></div>
 
 </header>
 <div class="settings-backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -189,6 +234,96 @@
 </main>
 </div>
 <script>
+
+  const authStatus = document.getElementById("auth-status");
+  const registerForm = document.getElementById("register-form");
+  const loginForm = document.getElementById("login-form");
+  const authTitle = document.getElementById("auth-title");
+  const authDescription = document.getElementById("auth-description");
+
+  function showAuthMessage(message, isError = false) {
+    authStatus.textContent = message;
+    authStatus.classList.toggle("error", isError);
+  }
+  function setAuthMode(hasUsers) {
+    registerForm.hidden = hasUsers;
+    loginForm.hidden = !hasUsers;
+    authTitle.textContent = hasUsers ? "Login" : "Buat akun pertama";
+    authDescription.textContent = hasUsers
+      ? "Masuk menggunakan akun yang sudah terdaftar."
+      : "Database masih kosong. Akun pertama otomatis mendapat akses Admin.";
+  }
+  async function api(path, payload) {
+    const response = await fetch(path, {
+      method: payload ? "POST" : "GET",
+      headers: payload ? { "Content-Type": "application/json" } : {},
+      body: payload ? JSON.stringify(payload) : undefined,
+      credentials: "same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Permintaan gagal.");
+    return data;
+  }
+  async function refreshAuth() {
+    try {
+      const data = await api("/api/auth/status");
+      if (data.authenticated) {
+        enterOffice(data.user);
+      } else {
+        setAuthMode(data.user_count > 0);
+      }
+    } catch (error) {
+      showAuthMessage("Tidak dapat terhubung ke server. Jalankan server.py lalu buka alamat localhost.", true);
+      registerForm.hidden = true;
+      loginForm.hidden = true;
+    }
+  }
+  function enterOffice(user) {
+    document.body.classList.add("authenticated");
+    document.body.classList.toggle("guest-mode", user.role === "guest");
+    const role = document.getElementById("user-role");
+    const avatar = document.querySelector(".avatar");
+    role.textContent = user.role === "admin" ? "ADMIN" : "TAMU";
+    avatar.textContent = user.username.slice(0, 1).toUpperCase();
+    avatar.title = user.username;
+  }
+  registerForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(registerForm);
+    try {
+      await api("/api/auth/register", { username: form.get("username"), password: form.get("password") });
+      registerForm.reset();
+      setAuthMode(true);
+      loginForm.elements.username.value = form.get("username");
+      showAuthMessage("Akun berhasil dibuat. Silakan login ulang untuk masuk.");
+      loginForm.elements.password.focus();
+    } catch (error) { showAuthMessage(error.message, true); }
+  });
+  loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(loginForm);
+    try {
+      const data = await api("/api/auth/login", { username: form.get("username"), password: form.get("password") });
+      loginForm.reset();
+      enterOffice(data.user);
+    } catch (error) { showAuthMessage(error.message, true); }
+  });
+  document.getElementById("logout-button").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", {}); window.location.reload(); }
+    catch (error) { showAuthMessage(error.message, true); }
+  });
+  async function runTestScenario(path) {
+    if (!confirm("Mode pengujian akan menghapus seluruh akun di database lalu mengatur skenario yang dipilih. Lanjutkan?")) return;
+    try {
+      await api(path, {});
+      await api("/api/auth/logout", {}).catch(() => {});
+      window.location.reload();
+    } catch (error) { showAuthMessage(error.message, true); }
+  }
+  document.getElementById("test-empty").addEventListener("click", () => runTestScenario("/api/dev/reset-empty"));
+  document.getElementById("test-demo").addEventListener("click", () => runTestScenario("/api/dev/seed-demo"));
+  refreshAuth();
+
 const descriptions = {
     "Dashboard":"Ringkasan informasi dan perkembangan perusahaan KOTA KITA.",
     "Departemen":"Struktur departemen, daftar worker, tanggung jawab, dan status operasional.",
