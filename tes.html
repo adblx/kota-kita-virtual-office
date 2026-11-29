@@ -318,8 +318,7 @@
     avatar.title = user.username;
     sessionStorage.setItem("kotaKitaTestSession", JSON.stringify({ username:user.username, role:user.role }));
 
-    // tes.html memakai simulasi pemuatan tetap 1 detik.
-    // Tunggu frame halaman siap dirender sebelum membuka Virtual Office.
+    // Tampilkan loading Virtual Office selama 3 detik.
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         officeLoadingTimer = window.setTimeout(() => {
@@ -406,26 +405,54 @@
   });
   document.getElementById("logout-button").addEventListener("click", event => {
     const button = event.currentTarget;
-    const loading = document.getElementById("office-loading");
     if (officeLoadingTimer) window.clearTimeout(officeLoadingTimer);
     button.disabled = true;
 
-    const loadingText = loading.querySelector(".office-loading-content span:last-child");
-    loadingText.textContent = "Keluar dari Virtual Office...";
-    loading.removeAttribute("hidden");
-    loading.classList.add("show");
-    loading.style.setProperty("display", "grid", "important");
-    loading.querySelector(".office-loading-spinner").style.setProperty("animation-duration", "3s", "important");
-
-    // Mulai hitungan setelah spinner sempat dirender oleh browser.
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        officeLoadingTimer = window.setTimeout(() => {
-          sessionStorage.removeItem("kotaKitaTestSession");
-          window.location.reload();
-        }, 3000);
-      });
+    // Buat overlay logout khusus agar tidak bergantung pada state overlay login.
+    const logoutOverlay = document.createElement("div");
+    logoutOverlay.setAttribute("role", "status");
+    logoutOverlay.setAttribute("aria-live", "polite");
+    Object.assign(logoutOverlay.style, {
+      position: "fixed",
+      inset: "0",
+      zIndex: "999999",
+      display: "grid",
+      placeItems: "center",
+      background: "rgba(4, 10, 20, .96)",
+      color: "#e2e8f0",
+      fontSize: "13px",
+      letterSpacing: ".04em"
     });
+
+    const content = document.createElement("div");
+    Object.assign(content.style, {
+      display: "grid",
+      justifyItems: "center",
+      gap: "16px"
+    });
+
+    const spinner = document.createElement("span");
+    Object.assign(spinner.style, {
+      width: "48px",
+      height: "48px",
+      border: "3px solid rgba(191, 219, 254, .18)",
+      borderTopColor: "#bfdbfe",
+      borderRightColor: "#93c5fd",
+      borderRadius: "50%",
+      animation: "auth-spin 1s linear infinite"
+    });
+
+    const message = document.createElement("span");
+    message.textContent = "Keluar dari Virtual Office...";
+    content.append(spinner, message);
+    logoutOverlay.append(content);
+    document.body.append(logoutOverlay);
+
+    // Logout berjalan setelah overlay sempat tampil, lalu menunggu total 3 detik.
+    window.setTimeout(() => {
+      sessionStorage.removeItem("kotaKitaTestSession");
+      window.location.reload();
+    }, 3000);
   });
   function setTestScenario(scenario) {
     sessionStorage.removeItem("kotaKitaTestSession");
